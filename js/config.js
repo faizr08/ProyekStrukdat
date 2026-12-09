@@ -1,5 +1,5 @@
 export const CONFIG = {
-  mapStyle: 'https://tiles.openfreemap.org/styles/positron',
+  mapStyle: 'https://tiles.openfreemap.org/styles/liberty',
   osrmBase: 'https://router.project-osrm.org',
   nominatimBase: 'https://nominatim.openstreetmap.org',
   center: [110.3695, -7.7956],

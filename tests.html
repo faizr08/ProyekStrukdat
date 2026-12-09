@@ -26,6 +26,7 @@
 
   <script type="module">
     import { Graph, haversine } from './js/graph.js';
+    import { generateMeetingCandidates, selectFairMeetingPoint } from './js/meeting.js';
     import {
       buildRouteUrl,
       buildTableUrl,
@@ -170,6 +171,23 @@
       assert(url.includes('annotations=distance'), 'annotations=distance');
     });
 
+    test('buildTableUrl mendukung matriks dari rumah ke kandidat titik temu', () => {
+      const url = new URL(
+        buildTableUrl(
+          [
+            { lng: 110, lat: -7 },
+            { lng: 111, lat: -8 },
+            { lng: 112, lat: -9 },
+            { lng: 110.5, lat: -8 },
+          ],
+          'driving',
+          { sources: [0, 1, 2], destinations: [3] },
+        ),
+      );
+      assert(url.searchParams.get('sources') === '0;1;2', url.toString());
+      assert(url.searchParams.get('destinations') === '3', url.toString());
+    });
+
     test('parseTableResponse menormalkan matriks jarak', () => {
       const matrix = parseTableResponse({
         code: 'Ok',
@@ -192,6 +210,32 @@
     test('formatDuration memformat menit dan jam', () => {
       assert(formatDuration(120) === '2 menit', formatDuration(120));
       assert(formatDuration(5400) === '1 jam 30 menit', formatDuration(5400));
+    });
+
+    test('kandidat titik temu mencakup area di antara seluruh rumah', () => {
+      const homes = [
+        { lat: -8.0, lng: 110.0 },
+        { lat: -7.0, lng: 111.0 },
+        { lat: -7.5, lng: 110.2 },
+      ];
+      const candidates = generateMeetingCandidates(homes);
+      assert(candidates.length >= 25, `jumlah kandidat ${candidates.length}`);
+      assert(
+        candidates.every((point) => point.lat >= -8 && point.lat <= -7 && point.lng >= 110 && point.lng <= 111),
+        'kandidat berada dalam rentang rumah',
+      );
+    });
+
+    test('titik temu memilih jarak jalan terjauh paling pendek', () => {
+      const candidates = [{ id: 'unfair' }, { id: 'fair' }];
+      const result = selectFairMeetingPoint(candidates, [
+        [2600, 1800],
+        [2000, 1700],
+        [2500, 1750],
+      ]);
+      assert(result.location.id === 'fair', 'kandidat dengan jarak maksimum lebih kecil');
+      assert(result.maxDistance === 1800, `jarak maksimum ${result.maxDistance}`);
+      assert(result.spread === 100, `rentang jarak ${result.spread}`);
     });
 
     output.innerHTML = lines.join('');

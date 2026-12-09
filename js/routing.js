@@ -32,7 +32,7 @@ export function buildRouteUrl(points, profile = 'driving') {
   return url.toString();
 }
 
-export function buildTableUrl(points, profile = 'driving') {
+export function buildTableUrl(points, profile = 'driving', { sources, destinations } = {}) {
   if (!Array.isArray(points) || points.length < 2) {
     throw new Error('Minimal dua titik diperlukan untuk menghitung matriks jarak.');
   }
@@ -42,6 +42,8 @@ export function buildTableUrl(points, profile = 'driving') {
     .join(';');
   const url = new URL(`${CONFIG.osrmBase}/table/v1/${profile}/${coordinates}`);
   url.searchParams.set('annotations', 'distance');
+  if (sources) url.searchParams.set('sources', sources.join(';'));
+  if (destinations) url.searchParams.set('destinations', destinations.join(';'));
   return url.toString();
 }
 
@@ -117,4 +119,18 @@ export async function fetchOrderedRoute(points, options = {}) {
 
 export async function fetchDistanceMatrix(points, options = {}) {
   return parseTableResponse(await fetchJson(buildTableUrl(points), options));
+}
+
+export async function fetchMeetingDistanceMatrix(homes, candidates, options = {}) {
+  const points = [...homes, ...candidates];
+  const destinations = candidates.map((_, index) => homes.length + index);
+  return parseTableResponse(
+    await fetchJson(
+      buildTableUrl(points, 'driving', {
+        sources: homes.map((_, index) => index),
+        destinations,
+      }),
+      options,
+    ),
+  );
 }

@@ -40,6 +40,16 @@ export class UI {
       dfsOrder: document.getElementById('dfs-order'),
       dijkstraOut: document.getElementById('dijkstra-out'),
       toggleGraph: document.getElementById('toggle-graph'),
+      toggleMajorRoads: document.getElementById('toggle-major-roads'),
+      toggleLandmarks: document.getElementById('toggle-landmarks'),
+      meetingMode: document.getElementById('btn-meeting-mode'),
+      meetingClear: document.getElementById('btn-meeting-clear'),
+      meetingFind: document.getElementById('btn-meeting-find'),
+      meetingHint: document.getElementById('meeting-hint'),
+      meetingHomes: document.getElementById('meeting-homes'),
+      meetingResult: document.getElementById('meeting-result'),
+      meetingSummary: document.getElementById('meeting-summary'),
+      meetingDistances: document.getElementById('meeting-distances'),
       routeBadge: document.getElementById('route-badge'),
       routeEmpty: document.getElementById('route-empty'),
       routeResult: document.getElementById('route-result'),
@@ -116,6 +126,22 @@ export class UI {
       this.handlers.onToggleGraph?.(this.els.toggleGraph.checked);
     });
 
+    this.els.toggleMajorRoads?.addEventListener('change', () => {
+      this.handlers.onToggleMajorRoads?.(this.els.toggleMajorRoads.checked);
+    });
+
+    this.els.toggleLandmarks?.addEventListener('change', () => {
+      this.handlers.onToggleLandmarks?.(this.els.toggleLandmarks.checked);
+    });
+
+    this.els.meetingMode?.addEventListener('click', () => this.handlers.onMeetingMode?.());
+    this.els.meetingClear?.addEventListener('click', () => this.handlers.onClearMeeting?.());
+    this.els.meetingFind?.addEventListener('click', () => this.handlers.onFindMeeting?.());
+    this.els.meetingHomes?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-action="remove-meeting"]');
+      if (button) this.handlers.onRemoveMeetingHome?.(button.dataset.id);
+    });
+
     this.els.greedy?.addEventListener('click', () => this.handlers.onGreedy?.());
 
     this.els.animate?.addEventListener('click', () => this.handlers.onAnimate?.());
@@ -156,6 +182,81 @@ export class UI {
     if (!this.els.animate) return;
     this.els.animate.textContent = active ? '⏹ Stop Putar' : '▶ Putar Rute';
     this.els.animate.classList.toggle('is-active', active);
+  }
+
+  setMeetingMode(active, count) {
+    if (this.els.meetingMode) {
+      this.els.meetingMode.classList.toggle('is-active', active);
+      this.els.meetingMode.setAttribute('aria-pressed', String(active));
+      this.els.meetingMode.textContent = active
+        ? `Klik peta · Rumah ${String.fromCharCode(65 + count)} (${count}/3)`
+        : '＋ Tandai rumah';
+    }
+
+    if (this.els.meetingHint) {
+      this.els.meetingHint.textContent = active
+        ? `Pilih lokasi rumah ${String.fromCharCode(65 + count)} di peta, atau cari alamat lalu pilih hasilnya.`
+        : count === 3
+          ? 'Tiga rumah siap. Hitung kandidat dengan jarak jalan terjauh yang paling pendek.'
+          : `Pilih ${3 - count} rumah lagi. Gunakan peta atau pencarian lokasi.`;
+    }
+  }
+
+  setMeetingBusy(busy, count) {
+    if (this.els.meetingFind) {
+      this.els.meetingFind.disabled = busy || count !== 3;
+      this.els.meetingFind.textContent = busy ? 'Menghitung…' : 'Hitung titik temu';
+    }
+    if (this.els.meetingClear) this.els.meetingClear.disabled = busy;
+    if (this.els.meetingMode) this.els.meetingMode.disabled = busy || count >= 3;
+  }
+
+  renderMeetingHomes(homes, active = false) {
+    if (this.els.meetingHomes) {
+      this.els.meetingHomes.innerHTML = homes.length
+        ? homes
+            .map(
+              (home, index) => `<li class="meeting-home">
+                <span class="meeting-home__badge">${String.fromCharCode(65 + index)}</span>
+                <span class="meeting-home__name" title="${escapeHtml(home.name)}">${escapeHtml(
+                  shortName(home.name, 34),
+                )}</span>
+                <button class="mini mini--danger" data-action="remove-meeting" data-id="${escapeHtml(
+                  home.id,
+                )}" title="Hapus rumah ${String.fromCharCode(65 + index)}">✕</button>
+              </li>`,
+            )
+            .join('')
+        : '<li class="empty">Tandai tiga rumah untuk membandingkan jarak.</li>';
+    }
+    this.setMeetingMode(active, homes.length);
+    this.setMeetingBusy(false, homes.length);
+  }
+
+  renderMeetingResult(result, homes) {
+    if (this.els.meetingSummary) {
+      this.els.meetingSummary.textContent =
+        `Dari kandidat peta yang diuji, titik ini memiliki jarak jalan terjauh paling pendek (${formatDistance(result.maxDistance)}). Rentang jarak: ${formatDistance(result.spread)}.`;
+    }
+    if (this.els.meetingDistances) {
+      this.els.meetingDistances.innerHTML = result.distances
+        .map(
+          (distance, index) => `<li>
+            <span>Rumah ${String.fromCharCode(65 + index)} · ${escapeHtml(
+              shortName(homes[index].name, 24),
+            )}</span>
+            <b>${escapeHtml(formatDistance(distance))}</b>
+          </li>`,
+        )
+        .join('');
+    }
+    if (this.els.meetingResult) this.els.meetingResult.hidden = false;
+  }
+
+  clearMeetingResult() {
+    if (this.els.meetingResult) this.els.meetingResult.hidden = true;
+    if (this.els.meetingSummary) this.els.meetingSummary.textContent = '';
+    if (this.els.meetingDistances) this.els.meetingDistances.innerHTML = '';
   }
 
   renderRoute({ distance, duration, legs = [], labels = [], stopCount = 0 } = {}) {

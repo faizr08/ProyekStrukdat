@@ -59,6 +59,27 @@
         </div>
       </section>
 
+      <section class="block meeting-block">
+        <div class="block__head">
+          <h2 class="block__title">Temukan Titik Temu</h2>
+          <span class="badge">3 orang</span>
+        </div>
+        <p class="hint">Tandai tiga rumah. Sistem membandingkan sekitar 25 kandidat di area tengah dan mengutamakan jarak jalan terjauh yang paling pendek.</p>
+        <div class="row-actions">
+          <button class="btn btn--sm btn--primary" id="btn-meeting-mode" type="button" aria-pressed="false">＋ Tandai rumah</button>
+          <button class="btn btn--sm btn--ghost" id="btn-meeting-clear" type="button">Reset rumah</button>
+        </div>
+        <p class="hint" id="meeting-hint">Pilih 3 rumah lagi. Gunakan peta atau pencarian lokasi.</p>
+        <ul class="meeting-homes" id="meeting-homes">
+          <li class="empty">Tandai tiga rumah untuk membandingkan jarak.</li>
+        </ul>
+        <button class="btn btn--cta" id="btn-meeting-find" type="button" disabled>Hitung titik temu</button>
+        <div class="meeting-result" id="meeting-result" hidden>
+          <p class="meeting-summary" id="meeting-summary"></p>
+          <ol class="meeting-distances" id="meeting-distances"></ol>
+        </div>
+      </section>
+
       <section class="block">
         <div class="block__head">
           <h2 class="block__title">Hasil Rute</h2>
@@ -141,6 +162,15 @@
 
       <section class="block">
         <h2 class="block__title">Tampilan Peta</h2>
+        <label class="switch">
+          <input type="checkbox" id="toggle-landmarks" checked />
+          <span>Tampilkan patokan penting</span>
+        </label>
+        <p class="hint">Landmark bernama dari OpenStreetMap: SPBU, rumah sakit, kantor pemerintahan, dan situs bersejarah.</p>
+        <label class="switch">
+          <input type="checkbox" id="toggle-major-roads" checked />
+          <span>Sorot jalan utama</span>
+        </label>
         <div class="row-actions">
           <button class="btn btn--sm" id="btn-3d" type="button">Mode 3D</button>
         </div>

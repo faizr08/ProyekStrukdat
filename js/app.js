@@ -2,12 +2,16 @@ import { MapView } from './map.js';
 import { UI } from './ui.js';
 import { Graph } from './graph.js';
 import { fetchDistanceMatrix, fetchOrderedRoute, formatDistance } from './routing.js';
+import { findFairMeetingPoint } from './meeting.js';
 
 let idCounter = 0;
 let routeSeq = 0;
 let routeController = null;
+let meetingController = null;
+let meetingSeq = 0;
 let animationActive = false;
 let greedyBusy = false;
+let meetingBusy = false;
 
 const state = {
   start: null,
@@ -15,12 +19,19 @@ const state = {
   addKind: 'start',
   graphVisible: false,
   route: null,
+  meetingHomes: [],
+  meetingMode: false,
+  meetingResult: null,
 };
 
 const mapView = new MapView({
   container: 'map',
-  onClick: (lngLat) => addPoint(state.addKind, lngLat),
+  onClick: (lngLat) => {
+    if (state.meetingMode) addMeetingHome(lngLat);
+    else addPoint(state.addKind, lngLat);
+  },
   onMarkerClick: (id) => removePoint(id),
+  onMeetingMarkerClick: removeMeetingHome,
 });
 
 const ui = new UI({
@@ -31,13 +42,23 @@ const ui = new UI({
   onRoute: handleRoute,
   onSearch: searchPlaces,
   onPickSearch: (place) => {
-    addPoint(state.addKind, place);
-    ui.showToast(`Ditambahkan: ${place.name.split(',')[0]}`);
+    if (state.meetingMode) {
+      addMeetingHome(place);
+    } else {
+      addPoint(state.addKind, place);
+      ui.showToast(`Ditambahkan: ${place.name.split(',')[0]}`);
+    }
   },
   onToggleGraph: (visible) => {
     state.graphVisible = visible;
     mapView.setGraphVisible(visible);
   },
+  onToggleMajorRoads: (visible) => mapView.setMajorRoadsVisible(visible),
+  onToggleLandmarks: (visible) => mapView.setLandmarksVisible(visible),
+  onMeetingMode: () => setMeetingMode(!state.meetingMode),
+  onClearMeeting: clearMeetingHomes,
+  onFindMeeting: handleFindMeeting,
+  onRemoveMeetingHome: removeMeetingHome,
   onGreedy: handleGreedy,
   onAnimate: handleAnimate,
 });
@@ -45,6 +66,105 @@ const ui = new UI({
 function nextId() {
   idCounter += 1;
   return `dest-${idCounter}`;
+}
+
+function meetingLabel(index) {
+  return String.fromCharCode(65 + index);
+}
+
+function setMeetingMode(active) {
+  state.meetingMode = active && state.meetingHomes.length < 3;
+  ui.setMeetingMode(state.meetingMode, state.meetingHomes.length);
+}
+
+function clearMeetingResult() {
+  meetingSeq += 1;
+  meetingController?.abort();
+  meetingController = null;
+  meetingBusy = false;
+  state.meetingResult = null;
+  mapView.clearMeetingResult();
+  ui.clearMeetingResult();
+  ui.setMeetingBusy(false, state.meetingHomes.length);
+}
+
+function updateMeetingHomes() {
+  mapView.setMeetingHomes(state.meetingHomes);
+  ui.renderMeetingHomes(state.meetingHomes, state.meetingMode);
+}
+
+function addMeetingHome({ lng, lat, name }) {
+  if (state.meetingHomes.length >= 3) {
+    ui.showToast('Tiga rumah sudah ditandai. Hapus salah satu untuk mengganti.', 'error');
+    return;
+  }
+
+  clearMeetingResult();
+  state.meetingHomes.push({
+    id: `home-${Date.now()}-${state.meetingHomes.length}`,
+    name: name || `Rumah ${meetingLabel(state.meetingHomes.length)}`,
+    lat,
+    lng,
+  });
+  if (state.meetingHomes.length === 3) state.meetingMode = false;
+  ui.setMeetingMode(state.meetingMode, state.meetingHomes.length);
+  updateMeetingHomes();
+  if (state.meetingHomes.length === 3) {
+    ui.showToast('Tiga rumah siap. Hitung titik temu yang paling seimbang.');
+  }
+}
+
+function removeMeetingHome(id) {
+  if (!state.meetingHomes.some((home) => home.id === id)) return;
+  clearMeetingResult();
+  state.meetingHomes = state.meetingHomes.filter((home) => home.id !== id);
+  updateMeetingHomes();
+  ui.setMeetingMode(false, state.meetingHomes.length);
+}
+
+function clearMeetingHomes() {
+  clearMeetingResult();
+  state.meetingHomes = [];
+  state.meetingMode = false;
+  mapView.setMeetingHomes([]);
+  ui.renderMeetingHomes([], false);
+  ui.setMeetingMode(false, 0);
+}
+
+async function handleFindMeeting() {
+  if (state.meetingHomes.length !== 3) {
+    ui.showToast('Tandai tepat tiga rumah terlebih dahulu.', 'error');
+    return;
+  }
+  if (meetingBusy) return;
+
+  meetingBusy = true;
+  ui.setMeetingBusy(true, state.meetingHomes.length);
+  const seq = ++meetingSeq;
+  const controller = new AbortController();
+  meetingController = controller;
+
+  try {
+    const result = await findFairMeetingPoint(state.meetingHomes, { signal: controller.signal });
+    if (seq !== meetingSeq) return;
+    state.meetingResult = result;
+    mapView.setMeetingResult({
+      ...result.location,
+      name: 'Titik temu yang seimbang',
+    });
+    mapView.fitPoints([...state.meetingHomes, result.location]);
+    ui.renderMeetingResult(result, state.meetingHomes);
+  } catch (error) {
+    if (seq !== meetingSeq || error.name === 'AbortError') return;
+    console.error(error);
+    ui.showToast('Gagal menghitung titik temu. Coba lagi.', 'error');
+  } finally {
+    if (seq === meetingSeq) {
+      meetingController = null;
+      meetingBusy = false;
+      ui.setMeetingBusy(false, state.meetingHomes.length);
+    }
+  }
 }
 
 function addPoint(kind, { lng, lat, name }) {
@@ -101,6 +221,7 @@ function setAddKind(kind) {
 
 function resetAll() {
   invalidateRoute();
+  clearMeetingHomes();
   state.start = null;
   state.destinations = [];
   state.addKind = 'start';

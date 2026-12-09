@@ -15,6 +15,84 @@
   --shadow: 0 10px 30px rgba(32, 33, 36, 0.12);
 }
 
+.meeting-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.32));
+}
+
+.meeting-marker__badge {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #3478c8;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.meeting-marker--b .meeting-marker__badge {
+  background: #7658b4;
+}
+
+.meeting-marker--c .meeting-marker__badge {
+  background: #d07128;
+}
+
+.meeting-marker--result .meeting-marker__badge {
+  width: 36px;
+  height: 36px;
+  background: #198754;
+  font-size: 18px;
+  box-shadow: 0 0 0 5px rgba(25, 135, 84, 0.2);
+}
+
+.meeting-marker__label {
+  max-width: 150px;
+  overflow: hidden;
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #263238;
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.landmark-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 150px;
+  color: var(--text);
+  font-family: inherit;
+}
+
+.landmark-popup strong {
+  font-size: 13px;
+}
+
+.landmark-popup span,
+.landmark-popup a {
+  font-size: 11px;
+}
+
+.landmark-popup a {
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -108,6 +186,7 @@ html,
 body {
   height: 100%;
   margin: 0;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -222,6 +301,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  scroll-behavior: smooth;
 }
 
 .panel__body > * {
@@ -258,7 +338,7 @@ body {
   padding: 13px 14px;
   border: 1px solid var(--accent-line);
   border-radius: 12px;
-  background: var(--accent-soft);
+  background: linear-gradient(135deg, #e8f1ff 0%, #f1edff 100%);
 }
 
 .guide__title {
@@ -545,7 +625,109 @@ body {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fff;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
   animation: item-in 0.24s ease-out both;
+}
+
+.point:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 3px 10px rgba(32, 33, 36, 0.06);
+}
+
+.meeting-block {
+  padding: 12px;
+  border: 1px solid #d9e3f0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f3f8ff 0%, #fbf8ff 100%);
+}
+
+.meeting-homes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meeting-home {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  animation: item-in 0.2s ease-out both;
+}
+
+.meeting-home__badge {
+  flex: none;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #3478c8;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.meeting-home__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meeting-result {
+  padding: 10px;
+  border: 1px solid #cfe7d3;
+  border-radius: 10px;
+  background: #f0f8f1;
+}
+
+.meeting-result[hidden] {
+  display: none;
+}
+
+.meeting-result:not([hidden]) {
+  animation: rise-in 0.3s ease-out both;
+}
+
+.meeting-summary {
+  margin: 0 0 8px;
+  color: #305d3a;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.meeting-distances {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.meeting-distances li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text);
+  font-size: 11px;
+}
+
+.meeting-distances b {
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .point:nth-child(2) {
@@ -793,6 +975,13 @@ body {
   width: 15px;
   height: 15px;
   accent-color: var(--primary);
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid rgba(26, 115, 232, 0.35);
+  outline-offset: 2px;
 }
 
 .compare-card {
